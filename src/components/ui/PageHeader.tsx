@@ -23,7 +23,7 @@ export function PageHeader({
             {kicker}
           </p>
         )}
-        <h1 className="mt-1 font-display text-[clamp(1.75rem,3vw,2.25rem)] font-bold tracking-[-0.03em] text-heading">
+        <h1 className="mt-1 break-words font-display text-[clamp(1.75rem,3vw,2.25rem)] font-bold tracking-[-0.03em] text-heading">
           {title}
         </h1>
         {description && (

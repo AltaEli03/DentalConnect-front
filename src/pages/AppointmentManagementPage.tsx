@@ -447,7 +447,9 @@ export function AppointmentManagementPage() {
                 <div className="grid gap-3 rounded-control border border-line bg-canvas p-4 text-sm sm:grid-cols-2">
                   <p className="flex items-center gap-2">
                     <Icon name="mail" size={16} className="text-accent" />
-                    {selected.patientEmail || 'No disponible'}
+                    <span className="min-w-0 break-all">
+                      {selected.patientEmail || 'No disponible'}
+                    </span>
                   </p>
                   <p className="flex items-center gap-2">
                     <Icon name="phone" size={16} className="text-accent" />
@@ -524,7 +526,7 @@ export function AppointmentManagementPage() {
                         <p className="text-sm text-muted">No hay horarios para esta fecha.</p>
                       )}
                       {slots.length > 0 && (
-                        <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                           {slots.map((slot) => (
                             <SlotButton
                               key={slot.startsAt}

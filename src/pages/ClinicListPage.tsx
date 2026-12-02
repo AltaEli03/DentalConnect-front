@@ -256,7 +256,7 @@ export function ClinicListPage() {
             aria-label="Buscar consultorios"
           >
             <div className="grid gap-3 md:grid-cols-[minmax(0,1.35fr)_minmax(0,0.75fr)] md:items-end">
-              <div className="flex items-end gap-2">
+              <div className="flex flex-col items-stretch gap-2 sm:flex-row sm:items-end">
                 <Field
                   id="search"
                   label="Nombre, zona o código postal"
@@ -269,13 +269,13 @@ export function ClinicListPage() {
                     type="search"
                     value={search}
                     onChange={(event) => setSearch(event.target.value)}
-                    placeholder="Consultorio, ciudad, colonia o C.P."
+                    placeholder="Consultorio, colonia o C.P."
                     maxLength={120}
                     autoComplete="off"
                     className={controlClass}
                   />
                 </Field>
-                <Button type="submit" className="shrink-0 px-4 md:min-w-28">
+                <Button type="submit" className="w-full sm:w-auto sm:shrink-0 sm:px-4 md:min-w-28">
                   Buscar
                 </Button>
               </div>

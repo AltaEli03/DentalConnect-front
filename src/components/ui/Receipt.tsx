@@ -27,7 +27,7 @@ export function Receipt({ title, rows, footer, className = '' }: ReceiptProps) {
             className="flex items-start justify-between gap-4 py-3 text-sm"
           >
             <dt className="text-muted">{row.label}</dt>
-            <dd className="text-right font-medium text-ink">{row.value}</dd>
+            <dd className="min-w-0 break-words text-right font-medium text-ink">{row.value}</dd>
           </div>
         ))}
       </dl>

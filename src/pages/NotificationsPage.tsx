@@ -327,8 +327,10 @@ export function NotificationsPage() {
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <h2 className="font-semibold text-heading">{notification.title}</h2>
-                  <p className="mt-1 text-sm leading-relaxed text-ink">{notification.message}</p>
+                  <h2 className="break-words font-semibold text-heading">{notification.title}</h2>
+                  <p className="mt-1 break-words text-sm leading-relaxed text-ink">
+                    {notification.message}
+                  </p>
                   <time className="mt-2 block text-xs text-muted" dateTime={notification.createdAt}>
                     {receivedDate(notification.createdAt)}
                   </time>

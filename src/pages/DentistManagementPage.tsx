@@ -487,7 +487,7 @@ export function DentistManagementPage() {
                 Configura jornadas semanales y bloqueos por fecha para un dentista.
               </p>
             </div>
-            <Field id="schedule-dentist" label="Dentista" className="min-w-72">
+            <Field id="schedule-dentist" label="Dentista" className="w-full sm:w-auto sm:min-w-72">
               <select
                 value={scheduleDentistId}
                 onChange={(event) => setScheduleDentistId(event.target.value)}

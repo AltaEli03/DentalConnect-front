@@ -182,7 +182,7 @@ export function ClinicApplicationPage() {
                 {application.status === 'APPROVED' ? 'Publicado' : application.status}
               </span>
             </div>
-            <p className="mt-3 font-semibold text-heading">{application.clinicName}</p>
+            <p className="mt-3 break-words font-semibold text-heading">{application.clinicName}</p>
             {application.reviewNote && (
               <p className="mt-2 text-sm text-muted">Nota: {application.reviewNote}</p>
             )}
@@ -331,12 +331,12 @@ export function ClinicApplicationPage() {
               {queue.map((item) => (
                 <li key={item.id} className="grid gap-3 py-4">
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h3 className="font-display text-lg font-semibold text-heading">
+                    <h3 className="break-words font-display text-lg font-semibold text-heading">
                       {item.clinicName}
                     </h3>
                     <StatusStamp status={item.status} />
                   </div>
-                  <p className="text-sm text-muted">
+                  <p className="break-words text-sm text-muted">
                     {item.ownerEmail} · {item.phone}
                   </p>
                   <p className="text-sm text-muted">

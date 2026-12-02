@@ -288,7 +288,7 @@ export function ClinicDetailPage() {
                       </p>
                     </div>
                     <Link
-                      className={`${buttonStyles('outline', 'sm')} shrink-0`}
+                      className={`${buttonStyles('outline', 'sm')} w-full sm:w-auto sm:shrink-0`}
                       to={`/clinics/${clinic.id}/dentistas/${dentist.id}`}
                       state={from ? { from } : undefined}
                       aria-label={`Ver perfil de ${dentist.firstName} ${dentist.lastName}`}

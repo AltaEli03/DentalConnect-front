@@ -141,7 +141,7 @@ export function DentistProfilePage() {
 
       <div className="mt-5 grid gap-6 lg:grid-cols-[18rem_minmax(0,1fr)] lg:items-start">
         <div className="grid gap-4">
-          <section className="overflow-hidden rounded-card border border-line bg-surface">
+          <section className="mx-auto w-full max-w-xs overflow-hidden rounded-card border border-line bg-surface">
             <div className="aspect-[4/5] w-full overflow-hidden bg-canvas">
               <ContentImage
                 src={dentist.imageUrl}

@@ -669,7 +669,7 @@ export function AccountPage() {
           <h2>
             {user.firstName} {user.lastName}
           </h2>
-          <p>{user.email}</p>
+          <p className="break-all">{user.email}</p>
           <span className="inline-flex rounded-[4px] border border-line bg-surface-soft px-2 py-1 text-xs font-semibold text-heading">
             Rol: {user.role || 'PACIENTE'}
           </span>
