@@ -7,6 +7,7 @@ import { Notice } from '../components/ui/Notice';
 import { Skeleton } from '../components/ui/Skeleton';
 import { isClinicAdmin } from '../lib/roles';
 import { AdminShell } from '../components/layout/AdminShell';
+import { formatDateTime, localDateTimeToIso } from '../lib/appointments';
 import { api } from '../services/api';
 import { clinicRequest } from '../services/clinicApi';
 
@@ -43,7 +44,8 @@ export function DentistManagementPage() {
   const [blockStart, setBlockStart] = useState(''); 
   const [blockEnd, setBlockEnd] = useState(''); 
   const [blockReason, setBlockReason] = useState(''); 
-  const [message, setMessage] = useState('');   const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');   const [success, setSuccess] = useState('');
+  const [busy, setBusy] = useState(false);
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imageInputKey, setImageInputKey] = useState(0);
 
@@ -64,15 +66,21 @@ export function DentistManagementPage() {
     setBlocks(b.data); 
   }
   
-  async function run(action: () => Promise<void>) { 
-    setBusy(true); 
-    setMessage(''); 
-    try { await action(); } 
-    catch (e) { setMessage(e instanceof Error ? e.message : 'Ocurrió un error.'); } 
-    finally { setBusy(false); } 
+  async function run(action: () => Promise<void>, notify = true) {
+    setBusy(true);
+    setMessage('');
+    setSuccess('');
+    try {
+      await action();
+      if (notify) setSuccess('Cambios guardados.');
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : 'Ocurrió un error.');
+    } finally {
+      setBusy(false);
+    }
   }
   
-  useEffect(() => { if (scheduleDentistId) void run(() => loadSchedule(scheduleDentistId)); else { setWeekly([]); setBlocks([]); } }, [scheduleDentistId]);
+  useEffect(() => { if (scheduleDentistId) void run(() => loadSchedule(scheduleDentistId), false); else { setWeekly([]); setBlocks([]); } }, [scheduleDentistId]);
 
   useEffect(() => {
     if (authLoading) return;
@@ -164,7 +172,7 @@ export function DentistManagementPage() {
     e.preventDefault(); 
     if(!scheduleDentistId||!blockStart||!blockEnd)return;
     await run(async()=>{ 
-      await call('/clinics/'+encodeURIComponent(clinicId.trim())+'/dentists/'+encodeURIComponent(scheduleDentistId)+'/blocks',{method:'POST',body:JSON.stringify({startsAt:new Date(blockStart).toISOString(),endsAt:new Date(blockEnd).toISOString(),reason:blockReason})});
+      await call('/clinics/'+encodeURIComponent(clinicId.trim())+'/dentists/'+encodeURIComponent(scheduleDentistId)+'/blocks',{method:'POST',body:JSON.stringify({startsAt:localDateTimeToIso(blockStart),endsAt:localDateTimeToIso(blockEnd),reason:blockReason})});
       setBlockStart('');setBlockEnd('');setBlockReason('');await loadSchedule(); 
     }); 
   }
@@ -188,6 +196,11 @@ export function DentistManagementPage() {
       clinicName={clinicName}
       active="team"
     >
+      {success && (
+        <Notice tone="success" className="mb-5">
+          {success}
+        </Notice>
+      )}
       {message && (
         <Notice tone="error" role="alert" className="mb-5">
           <p>{message}</p>
@@ -656,10 +669,10 @@ export function DentistManagementPage() {
                       >
                         <div>
                           <strong className="block text-heading">
-                            {new Date(block.startsAt).toLocaleString()}
+                            {formatDateTime(block.startsAt)}
                           </strong>
                           <span className="text-muted">
-                            Hasta: {new Date(block.endsAt).toLocaleString()}
+                            Hasta: {formatDateTime(block.endsAt)}
                           </span>
                           <small className="block text-muted">
                             Motivo: {block.reason || 'No especificado'}
@@ -668,7 +681,7 @@ export function DentistManagementPage() {
                         <Button
                           variant="outline"
                           size="sm"
-                          aria-label={`Eliminar bloqueo del ${new Date(block.startsAt).toLocaleDateString()}`}
+                          aria-label={`Eliminar bloqueo del ${formatDateTime(block.startsAt)}`}
                           onClick={() =>
                             void run(async () => {
                               await call(dentistPath + '/blocks/' + block.id, {

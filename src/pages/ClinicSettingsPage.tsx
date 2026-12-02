@@ -23,12 +23,13 @@ export function ClinicSettingsPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const [uploadingImage, setUploadingImage] = useState(false);
   const [creatingService, setCreatingService] = useState(false);
   const [serviceDraft, setServiceDraft] = useState({ name: '', description: '', estimatedDurationMinutes: 30, priceFrom: 0 });
 
   const load = useCallback(async () => {
-    setLoading(true); setError('');
+    setLoading(true); setError(''); setNotice('');
     try {
       const own = await clinicRequest<OwnClinicResponse>('/clinics/mine');
       const id = own.data.clinicId;
@@ -43,12 +44,13 @@ export function ClinicSettingsPage() {
 
   const saveProfile = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault(); if (!clinic || !clinicId) return;
-    setSaving(true); setError('');
+    setSaving(true); setError(''); setNotice('');
     try {
       const result = await clinicRequest<{ data: ClinicProfile }>('/clinics/' + encodeURIComponent(clinicId) + '/management', {
         method: 'PUT', body: JSON.stringify({ ...clinic, latitude: clinic.latitude ?? null, longitude: clinic.longitude ?? null }),
       });
       setClinic(result.data);
+      setNotice('Perfil actualizado.');
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'No se pudo guardar el consultorio.'); }
     finally { setSaving(false); }
   };  const uploadClinicImage = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -60,11 +62,12 @@ export function ClinicSettingsPage() {
       input.value = '';
       return;
     }
-    setUploadingImage(true); setError('');
+    setUploadingImage(true); setError(''); setNotice('');
     try {
       const body = new FormData(); body.append('file', file);
       const result = await clinicRequest<{ data: { imageUrl: string } }>('/clinics/' + encodeURIComponent(clinicId) + '/management/image', { method: 'POST', body });
       setClinic({ ...clinic, imageUrl: result.data.imageUrl });
+      setNotice('Imagen actualizada.');
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'No se pudo cargar la imagen.'); }
     finally { setUploadingImage(false); input.value = ''; }
   };
@@ -73,11 +76,12 @@ export function ClinicSettingsPage() {
 
   const saveService = async (service: ServiceOffering) => {
     if (!clinicId) return;
-    setSaving(true); setError('');
+    setSaving(true); setError(''); setNotice('');
     try {
       await clinicRequest('/clinics/' + encodeURIComponent(clinicId) + '/management/services/' + encodeURIComponent(service.id), {
         method: 'PUT', body: JSON.stringify({ isActive: service.isOffered, priceFrom: Number(service.priceFrom ?? 0) }),
       });
+      setNotice('Servicio actualizado.');
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'No se pudo actualizar el servicio.'); }
     finally { setSaving(false); }
   };
@@ -85,13 +89,14 @@ export function ClinicSettingsPage() {
   const createService = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!clinicId) return;
-    setCreatingService(true); setError('');
+    setCreatingService(true); setError(''); setNotice('');
     try {
       await clinicRequest('/clinics/' + encodeURIComponent(clinicId) + '/management/services', {
         method: 'POST', body: JSON.stringify(serviceDraft),
       });
       setServiceDraft({ name: '', description: '', estimatedDurationMinutes: 30, priceFrom: 0 });
       await load();
+      setNotice('Servicio agregado.');
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'No se pudo agregar el servicio.'); }
     finally { setCreatingService(false); }
   };
@@ -107,6 +112,11 @@ export function ClinicSettingsPage() {
       clinicName={clinic?.name}
       active="profile"
     >
+      {notice && (
+        <Notice tone="success" className="mb-5">
+          {notice}
+        </Notice>
+      )}
       {error && (
         <Notice tone="error" title="No se completó la operación" className="mb-5">
           <p>{error}</p>

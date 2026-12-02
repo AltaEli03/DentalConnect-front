@@ -57,3 +57,8 @@ export function formatTime(value?: string | null) {
 export function localToday() {
   return todayFormatter.format(new Date());
 }
+
+export function localDateTimeToIso(value: string) {
+  // shortcut: fixed -06:00 for the Mexico City pilot; use the clinic zone when clinics can choose.
+  return new Date(`${value}:00-06:00`).toISOString();
+}

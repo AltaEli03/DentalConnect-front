@@ -186,7 +186,7 @@ export function LoginPage() {
             aria-describedby="remember-session-hint"
           />
           <span className="grid gap-0.5">
-            <span className="text-sm font-semibold text-ink">Mantener la sesión 5 días</span>
+            <span className="text-sm font-semibold text-ink">Mantener la sesión 1 día</span>
             <span id="remember-session-hint" className="text-sm leading-relaxed text-muted">
               Úsalo solo en un dispositivo privado. Sin marcar, la sesión dura 15 minutos.
             </span>

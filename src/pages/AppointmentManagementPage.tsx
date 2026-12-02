@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Navigate, useSearchParams } from 'react-router-dom';
+import { useAuth } from '../auth/AuthContext';
 import { Button } from '../components/ui/Button';
 import { Field, controlClass } from '../components/ui/Field';
 import { Icon } from '../components/ui/Icon';
 import { Notice } from '../components/ui/Notice';
+import { Skeleton } from '../components/ui/Skeleton';
 import { SlotButton } from '../components/ui/SlotButton';
 import { StatusStamp } from '../components/ui/StatusStamp';
 import { AdminShell } from '../components/layout/AdminShell';
+import { isClinicAdmin } from '../lib/roles';
 import { clinicRequest as request } from '../services/clinicApi';
 import type { AvailabilitySlot } from '../types/api';
 
@@ -89,6 +92,8 @@ const patientName = (item: Appointment) =>
   [item.patientFirstName, item.patientLastName].filter(Boolean).join(' ') || 'Paciente sin nombre';
 
 export function AppointmentManagementPage() {
+  const { user, loading: authLoading } = useAuth();
+  const canManage = Boolean(user) && isClinicAdmin(user?.role);
   const [items, setItems] = useState<Appointment[]>([]);
   const [selected, setSelected] = useState<Appointment | null>(null);
   const [status, setStatus] = useState('');
@@ -143,8 +148,9 @@ export function AppointmentManagementPage() {
   }, [request, status, from, to]);
 
   useEffect(() => {
+    if (!canManage) return;
     void load();
-  }, [load]);
+  }, [canManage, load]);
 
   useEffect(() => {
     setSlots([]);
@@ -209,8 +215,8 @@ export function AppointmentManagementPage() {
   const [searchParams] = useSearchParams();
   const appointmentFromUrl = searchParams.get('appointmentId');
   useEffect(() => {
-    if (appointmentFromUrl) void openDetail(appointmentFromUrl);
-  }, [appointmentFromUrl]);
+    if (appointmentFromUrl && canManage) void openDetail(appointmentFromUrl);
+  }, [appointmentFromUrl, canManage]);
 
   const act = async (action: 'confirm' | 'reject') => {
     if (!selected) return;
@@ -228,13 +234,13 @@ export function AppointmentManagementPage() {
         body: payload,
       });
       setReason('');
+      await load();
+      await openDetail(selected.id);
       setNotice(
         action === 'confirm'
           ? 'Solicitud confirmada; el horario quedó reservado.'
           : 'Solicitud rechazada y motivo guardado.',
       );
-      await load();
-      await openDetail(selected.id);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudo actualizar la solicitud.');
     } finally {
@@ -272,6 +278,31 @@ export function AppointmentManagementPage() {
     () => items.filter((item) => item.status?.toUpperCase() === 'PENDING').length,
     [items],
   );
+
+  if (authLoading) {
+    return (
+      <main className="mx-auto max-w-5xl px-4 py-10 sm:px-6" role="status" aria-live="polite">
+        <p className="sr-only">Cargando sesión…</p>
+        <Skeleton className="h-40 w-full" />
+      </main>
+    );
+  }
+
+  if (!user) {
+    return (
+      <Navigate to="/iniciar-sesion" replace state={{ from: '/administrar-solicitudes' }} />
+    );
+  }
+
+  if (!canManage) {
+    return (
+      <main className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
+        <Notice tone="error" title="Acceso de consultorio">
+          Esta sección es para administradores de consultorio.
+        </Notice>
+      </main>
+    );
+  }
 
   return (
     <AdminShell

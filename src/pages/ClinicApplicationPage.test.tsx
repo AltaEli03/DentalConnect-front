@@ -13,7 +13,15 @@ const auth = vi.hoisted(() => ({
 
 vi.mock('../auth/AuthContext', () => ({ useAuth: () => auth.value }));
 vi.mock('../services/cognito', () => ({ currentIdToken: vi.fn() }));
-vi.mock('../services/api', () => ({ apiBaseUrl: () => 'https://api.test.invalid/api' }));
+vi.mock('../services/api', () => ({
+  apiBaseUrl: () => 'https://api.test.invalid/api',
+  REQUEST_TIMEOUT_MS: 15_000,
+  ApiError: class MockApiError extends Error {
+    constructor(message: string, readonly status: number) {
+      super(message);
+    }
+  },
+}));
 
 import { currentIdToken } from '../services/cognito';
 
@@ -53,6 +61,37 @@ describe('ClinicApplicationPage', () => {
 
     expect(await screen.findByText('Cargando solicitudes…')).toBeInTheDocument();
     expect(screen.queryByText('No hay solicitudes pendientes.')).not.toBeInTheDocument();
+  });
+
+  it('does not offer to publish a rejected application', async () => {
+    auth.value = { user: { role: 'PACIENTE' }, loading: false, refresh: vi.fn() };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          ({
+            ok: true,
+            status: 200,
+            json: async () => ({
+              data: {
+                id: 'application-1',
+                clinicName: 'Clínica Norte',
+                status: 'REJECTED',
+                reviewNote: 'Faltan documentos',
+                createdAt: new Date().toISOString(),
+              },
+            }),
+          }) as Response,
+      ),
+    );
+
+    renderPage();
+
+    expect(await screen.findByText(/Faltan documentos/)).toBeInTheDocument();
+    expect(screen.getByText(/El registro fue rechazado/)).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Publicar y activar consultorio' }),
+    ).not.toBeInTheDocument();
   });
 
   it('shows the platform review queue', async () => {

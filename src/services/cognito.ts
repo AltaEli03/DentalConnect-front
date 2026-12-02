@@ -6,8 +6,16 @@ import {
   CognitoUserSession,
 } from 'amazon-cognito-identity-js';
 
-const userPoolId = import.meta.env.VITE_COGNITO_USER_POOL_ID || 'us-east-1_hVMMVyRtS';
-const clientId = import.meta.env.VITE_COGNITO_CLIENT_ID || '2ldk42uud5g41rqepe4o4salkg';
+const isLocalAuth = import.meta.env.DEV || import.meta.env.MODE === 'test';
+const userPoolId =
+  import.meta.env.VITE_COGNITO_USER_POOL_ID?.trim() ||
+  (isLocalAuth ? 'us-east-1_hVMMVyRtS' : '');
+const clientId =
+  import.meta.env.VITE_COGNITO_CLIENT_ID?.trim() ||
+  (isLocalAuth ? '2ldk42uud5g41rqepe4o4salkg' : '');
+if (!userPoolId || !clientId) {
+  throw new Error('Falta configurar VITE_COGNITO_USER_POOL_ID y VITE_COGNITO_CLIENT_ID.');
+}
 const storagePrefix = 'CognitoIdentityServiceProvider.' + clientId + '.';
 let rememberSession = Boolean(
   window.localStorage.getItem('CognitoIdentityServiceProvider.' + clientId + '.LastAuthUser'),

@@ -66,7 +66,11 @@ export function AppointmentProposalPage() {
   );
 
   useEffect(() => {
-    if (!user || !appointmentId) return;
+    if (!appointmentId) {
+      setLoading(false);
+      return;
+    }
+    if (!user) return;
     setError('');
     setErrorStatus(undefined);
     setNotFound(false);
@@ -161,7 +165,19 @@ export function AppointmentProposalPage() {
         </header>
 
         <div className="p-5 sm:p-6">
-          {loading && !appointment && (
+          {!appointmentId && (
+            <Notice tone="info" title="Solicitud no identificada">
+              <p>Este enlace no incluye el identificador de la solicitud.</p>
+              <Link
+                className="mt-2 inline-block font-semibold text-accent-strong underline underline-offset-4"
+                to="/mis-citas"
+              >
+                Ver mis citas
+              </Link>
+            </Notice>
+          )}
+
+          {loading && !appointment && appointmentId && (
             <div role="status" aria-live="polite">
               <p className="sr-only">Cargando tu solicitud…</p>
               <div className="grid gap-3">

@@ -10,7 +10,7 @@ web
 
 - **Patients in Mexico** looking for a dental clinic and requesting an appointment without calling. Primary audience, usually on a phone, comparing location, services, specialists, and price.
 - **Clinic administrators** managing the clinic's public profile, services, dentists, schedules, and incoming appointment requests.
-- **Platform administrators** reviewing clinic registration requests before a clinic is published.
+- **Platform administrators** reviewing pending clinic registrations and legacy cases, and rejecting invalid applications.
 
 ## Product Purpose
 
@@ -18,7 +18,7 @@ DentalConnect is a directory of dental clinics with an online appointment-reques
 
 ## Positioning
 
-A reviewed directory: clinic registrations are approved by the platform before publication, and every clinic publishes its own services, specialists, and contact data. The appointment request is a first-class flow, not a phone number buried in a profile.
+A self-service directory: a verified account publishes its clinic immediately, with platform review available for pending or legacy registrations. Every clinic publishes its own services, specialists, and contact data. The appointment request is a first-class flow, not a phone number buried in a profile.
 
 The product does not process payments, ratings, reviews, maps, or insurance. It displays the clinic data and availability the API returns.
 

@@ -6,6 +6,7 @@ import {
   type CognitoProfile,
 } from '../services/cognito';
 import { api } from '../services/api';
+import { unsubscribeCurrentDevice } from '../services/push';
 
 // 1. Definición de tipos clara
 type AuthState = {
@@ -77,6 +78,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Función para cerrar sesión
   const logout = async () => {
+    void unsubscribeCurrentDevice().catch((error) => {
+      console.error('Error al desactivar las notificaciones:', error);
+    });
     try {
       signOut();
     } catch (error) {

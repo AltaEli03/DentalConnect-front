@@ -9,6 +9,8 @@ import type {
 import { currentIdToken } from './cognito';
 import { showFeedback } from '../lib/feedback';
 
+export const REQUEST_TIMEOUT_MS = 15_000;
+
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -33,12 +35,20 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   if (options.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
   let response: Response;
   try {
-    response = await fetch(`${baseUrl}${path}`, { ...options, headers });
+    response = await fetch(`${baseUrl}${path}`, {
+      ...options,
+      headers,
+      signal: options.signal ?? AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
   } catch (cause) {
+    const timedOut =
+      cause instanceof DOMException && (cause.name === 'AbortError' || cause.name === 'TimeoutError');
     showFeedback({
       type: 'error',
-      title: 'No pudimos conectar',
-      message: 'Revisa tu conexión e inténtalo de nuevo. Tu sesión permanece activa.',
+      title: timedOut ? 'El servicio tardó demasiado' : 'No pudimos conectar',
+      message: timedOut
+        ? 'El servicio tardó demasiado. Reintenta en unos segundos.'
+        : 'Revisa tu conexión e inténtalo de nuevo. Tu sesión permanece activa.',
     });
     throw cause;
   }
@@ -55,18 +65,6 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     );
   }
   const result = response.status === 204 ? undefined : await response.json();
-  if (
-    options.method &&
-    options.method.toUpperCase() !== 'GET' &&
-    !path.startsWith('/push/')
-  ) {
-    const title = path.startsWith('/appointments')
-      ? 'Solicitud completada'
-      : path.startsWith('/notifications')
-        ? 'Aviso actualizado'
-        : 'Acción completada';
-    showFeedback({ type: 'success', title, message: 'La información se guardó correctamente.' });
-  }
   return result as T;
 }
 
@@ -147,13 +145,7 @@ type ClinicDirectoryResponse = { data: Clinic[]; pagination: { page: number; pag
     request('/auth/verify-email', { method: 'POST', body: JSON.stringify(body) }),
   resend: (email: string) =>
     request('/auth/resend-verification-code', { method: 'POST', body: JSON.stringify({ email }) }),
-  login: (body: { email: string; password: string }) =>
-    request<{ data: { user: User } }>('/auth/login', {
-      method: 'POST',
-      body: JSON.stringify(body),
-    }),
   me: () => request<{ data: { user: User } }>('/auth/me'),
-  logout: () => request<void>('/auth/logout', { method: 'POST' }),
 };
 
 export type User = {

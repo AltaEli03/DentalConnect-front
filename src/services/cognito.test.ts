@@ -251,7 +251,7 @@ describe('cognito session persistence', () => {
     expect(user.signOut).not.toHaveBeenCalled();
   });
 
-  it('stops issuing API tokens for a remembered session after five days', async () => {
+  it('stops issuing API tokens for a remembered session after 24 hours', async () => {
     window.localStorage.setItem(
       'CognitoIdentityServiceProvider.2ldk42uud5g41rqepe4o4salkg.LastAuthUser',
       'ana@example.com',

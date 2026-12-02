@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { ClinicCard } from '../components/ClinicCard';
 import { Button } from '../components/ui/Button';
@@ -73,6 +73,34 @@ export function ClinicListPage() {
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState({ page: 1, pageSize: PAGE_SIZE, totalItems: 0, totalPages: 1, hasNextPage: false, hasPreviousPage: false });
   const resultsRef = useRef<HTMLElement>(null);
+  const allClinicsRef = useRef<Promise<Clinic[]> | null>(null);
+
+  const loadAllClinics = useCallback(() => {
+    if (!allClinicsRef.current) {
+      allClinicsRef.current = (async () => {
+        const data: Clinic[] = [];
+        let page = 1;
+        let totalPages = 1;
+        do {
+          const response = await api.clinics('', '', page, 24);
+          data.push(...response.data);
+          totalPages = Math.max(1, Number(response.pagination?.totalPages) || 1);
+          page += 1;
+        } while (page <= totalPages);
+        return data;
+      })().catch((cause) => {
+        allClinicsRef.current = null;
+        throw cause;
+      });
+    }
+    return allClinicsRef.current;
+  }, []);
+
+  const ensureCatalog = useCallback(() => {
+    void loadAllClinics()
+      .then(setCatalog)
+      .catch(() => undefined);
+  }, [loadAllClinics]);
 
   const services = useMemo(() => {
     const unique = new Map<string, Service>();
@@ -101,18 +129,8 @@ export function ClinicListPage() {
   }, [search, selectedService, params, setParams]);
 
   useEffect(() => {
-    if (!q && !serviceId) return;
-    let active = true;
-    api
-      .clinics()
-      .then(({ data }) => {
-        if (active) setCatalog(data);
-      })
-      .catch(() => undefined);
-    return () => {
-      active = false;
-    };
-  }, []);
+    if (q || serviceId) ensureCatalog();
+  }, [ensureCatalog, q, serviceId]);
 
   useEffect(() => {
     if (nearby) {
@@ -182,15 +200,7 @@ export function ClinicListPage() {
     navigator.geolocation.getCurrentPosition(
       async ({ coords }) => {
         try {
-          const data: Clinic[] = [];
-          let currentPage = 1;
-          let totalPages = 1;
-          while (currentPage <= totalPages) {
-            const response = await api.clinics('', '', currentPage, 24);
-            data.push(...response.data);
-            totalPages = response.pagination.totalPages;
-            currentPage += 1;
-          }
+          const data = await loadAllClinics();
           const nearbyClinics = filterNearbyClinics(data, coords.latitude, coords.longitude, 10);
           setCatalog(data);
           setClinics(nearbyClinics);
@@ -278,6 +288,7 @@ export function ClinicListPage() {
                   id="service-filter"
                   name="serviceId"
                   value={selectedService}
+                  onFocus={ensureCatalog}
                   onChange={(event) => changeService(event.target.value)}
                   className={controlClass}
                 >

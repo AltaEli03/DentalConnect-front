@@ -170,6 +170,40 @@ describe('ClinicListPage', () => {
     expect(screen.queryByRole('heading', { name: 'Clínica 1' })).not.toBeInTheDocument();
   });
 
+  it('loads services from the whole catalog when the service filter gets focus', async () => {
+    const all = Array.from({ length: 30 }, (_, index) => {
+      const item = clinic(index + 1);
+      return index === 29
+        ? {
+            ...item,
+            services: [{ ...item.services[0], id: 'service-30', name: 'Ortodoncia' }],
+          }
+        : item;
+    });
+    vi.mocked(api.clinics).mockImplementation(
+      async (_query, _service, requestedPage = 1, pageSize = 6) => {
+        const start = (requestedPage - 1) * pageSize;
+        return {
+          data: all.slice(start, start + pageSize),
+          pagination: {
+            page: requestedPage,
+            pageSize,
+            totalItems: all.length,
+            totalPages: Math.max(1, Math.ceil(all.length / pageSize)),
+            hasNextPage: requestedPage * pageSize < all.length,
+            hasPreviousPage: requestedPage > 1,
+          },
+        } as never;
+      },
+    );
+
+    renderPage();
+    await screen.findByRole('heading', { name: 'Clínica 1' });
+    fireEvent.focus(screen.getByLabelText('Servicio dental'));
+
+    expect(await screen.findByRole('option', { name: 'Ortodoncia' })).toBeInTheDocument();
+  });
+
   it('keeps page changes clear of the sticky header', async () => {
     vi.mocked(api.clinics).mockResolvedValue({
       data: Array.from({ length: 7 }, (_, index) => clinic(index + 1)),

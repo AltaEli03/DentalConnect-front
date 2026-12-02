@@ -81,17 +81,7 @@ export function NotificationsPage() {
           return;
         }
         const subscription = await registration.pushManager.getSubscription();
-        if (subscription) {
-          if (!serverStatus.data.enabled) {
-            await api.savePushSubscription(subscription.toJSON() as {
-              endpoint: string;
-              keys: { p256dh: string; auth: string };
-            });
-          }
-          setPushState('enabled');
-        } else {
-          setPushState('disabled');
-        }
+        setPushState(subscription && serverStatus.data.enabled ? 'enabled' : 'disabled');
       })
       .catch(() => {
         if (active) setPushState('error');
@@ -113,11 +103,25 @@ export function NotificationsPage() {
       }
       const registration = await navigator.serviceWorker.register('/sw.js');
       const current = await registration.pushManager.getSubscription();
-      if (current) {
+      if (current && pushState === 'enabled') {
         await api.removePushSubscription(current.endpoint);
         await current.unsubscribe();
         setPushState('disabled');
         setPushMessage('Notificaciones desactivadas en este dispositivo.');
+        return;
+      }
+      if (current) {
+        const serialized = current.toJSON();
+        if (!serialized.endpoint || !serialized.keys?.p256dh || !serialized.keys.auth) {
+          await current.unsubscribe();
+          throw new Error('El navegador no devolvió una suscripción válida.');
+        }
+        await api.savePushSubscription({
+          endpoint: serialized.endpoint,
+          keys: { p256dh: serialized.keys.p256dh, auth: serialized.keys.auth },
+        });
+        setPushState('enabled');
+        setPushMessage('Recibirás avisos de tus citas en este dispositivo.');
         return;
       }
       const permission =

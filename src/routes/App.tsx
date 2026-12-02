@@ -8,6 +8,7 @@ import { FeedbackToast } from '../components/FeedbackToast';
 import { SiteHeader } from '../components/layout/SiteHeader';
 import { SiteFooter } from '../components/layout/SiteFooter';
 import { RouteFallback } from '../components/layout/RouteFallback';
+import { RouteEffects } from './RouteEffects';
 
 const ClinicDetailPage = lazy(() =>
   import('../pages/ClinicDetailPage').then((m) => ({ default: m.ClinicDetailPage })),
@@ -71,6 +72,7 @@ export function App() {
 function AppContent() {
   return (
     <>
+      <RouteEffects />
       <a className="skip-link" href="#main-content">
         Saltar al contenido principal
       </a>

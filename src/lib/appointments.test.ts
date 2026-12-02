@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { formatDateTime, formatTime, localToday, statusLabels, statusTone } from './appointments';
+import {
+  formatDateTime,
+  formatTime,
+  localDateTimeToIso,
+  localToday,
+  statusLabels,
+  statusTone,
+} from './appointments';
 
 describe('appointments', () => {
   it('formats times in Mexico City', () => {
@@ -17,6 +24,10 @@ describe('appointments', () => {
 
   it('returns an ISO date for today', () => {
     expect(localToday()).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+
+  it('converts a Mexico City wall-clock time to UTC', () => {
+    expect(localDateTimeToIso('2026-12-02T09:00')).toBe('2026-12-02T15:00:00.000Z');
   });
 
   it('maps statuses to labels and tones', () => {

@@ -13,6 +13,8 @@ jobs:
       AMPLIFY_APP_ID: ${{ vars.AMPLIFY_APP_ID }}
       AWS_ROLE_ARN: ${{ vars.AWS_ROLE_ARN }}
       VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+      VITE_COGNITO_USER_POOL_ID: ${{ vars.VITE_COGNITO_USER_POOL_ID || 'us-east-1_hVMMVyRtS' }}
+      VITE_COGNITO_CLIENT_ID: ${{ vars.VITE_COGNITO_CLIENT_ID || '2ldk42uud5g41rqepe4o4salkg' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -29,7 +31,11 @@ jobs:
         with:
           role-to-assume: ${{ env.AWS_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
-      - run: npm ci && npm run build
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run test:contrast
+      - run: npm run build
       - run: |
           cd dist
           zip -r ../site.zip .

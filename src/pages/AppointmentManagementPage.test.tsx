@@ -4,6 +4,14 @@ import { MemoryRouter } from 'react-router-dom';
 import { AppointmentManagementPage } from './AppointmentManagementPage';
 import { currentIdToken } from '../services/cognito';
 
+const auth = vi.hoisted(() => ({
+  value: { user: { role: 'CLINIC_ADMIN' }, loading: false } as {
+    user: null | { role: string };
+    loading: boolean;
+  },
+}));
+
+vi.mock('../auth/AuthContext', () => ({ useAuth: () => auth.value }));
 vi.mock('../services/cognito', () => ({ currentIdToken: vi.fn() }));
 
 const json = (body: unknown, status = 200) =>
@@ -56,6 +64,7 @@ const chooseAlternative = async () => {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  auth.value = { user: { role: 'CLINIC_ADMIN' }, loading: false };
   vi.mocked(currentIdToken).mockResolvedValue('token');
 });
 
@@ -119,6 +128,9 @@ describe('Acciones de la solicitud', () => {
         ),
       ).toBe(true),
     );
+    expect(
+      await screen.findByText('Solicitud confirmada; el horario quedó reservado.'),
+    ).toBeInTheDocument();
   });
 
   it('requires a rejection reason before sending it', async () => {
@@ -364,6 +376,23 @@ describe('HU-13 proponer horario alternativo', () => {
     expect(
       screen.queryByRole('button', { name: 'Proponer horario seleccionado' }),
     ).not.toBeInTheDocument();
+  });
+
+  it('denies access to a patient without calling the API', async () => {
+    auth.value = { user: { role: 'PACIENTE' }, loading: false };
+    const fetchSpy = vi.fn();
+    vi.stubGlobal('fetch', fetchSpy);
+
+    render(
+      <MemoryRouter>
+        <AppointmentManagementPage />
+      </MemoryRouter>,
+    );
+
+    expect(
+      await screen.findByText('Esta sección es para administradores de consultorio.'),
+    ).toBeInTheDocument();
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 
   it('opens the appointment requested from the URL', async () => {

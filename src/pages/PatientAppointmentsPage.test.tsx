@@ -76,6 +76,24 @@ describe('PatientAppointmentsPage', () => {
     expect(screen.queryByRole('heading', { name: 'Limpieza' })).not.toBeInTheDocument();
   });
 
+  it('keeps a future proposal in upcoming when the original time has passed', async () => {
+    vi.mocked(api.myAppointments).mockResolvedValue({
+      data: [
+        appointment({
+          id: 'proposed-past-original',
+          status: 'PROPOSED',
+          startsAt: new Date(Date.now() - 86400000).toISOString(),
+          proposedStartsAt: new Date(Date.now() + 86400000).toISOString(),
+          proposedEndsAt: new Date(Date.now() + 86400000 + 1800000).toISOString(),
+        }),
+      ],
+    } as never);
+    renderPage();
+
+    expect(await screen.findByRole('button', { name: 'Próximas (1)' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Responder propuesta' })).toBeInTheDocument();
+  });
+
   it('links a proposed appointment to the response page', async () => {
     vi.mocked(api.myAppointments).mockResolvedValue({
       data: [

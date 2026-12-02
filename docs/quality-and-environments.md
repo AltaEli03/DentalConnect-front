@@ -2,7 +2,7 @@
 
 ## Stack y configuración API
 
-DentalConnect usa React, TypeScript y Vite. La URL del API se lee exclusivamente de VITE_API_BASE_URL desde la configuración Vite y se resuelve centralmente en src/services/api.ts; componentes y servicios de dominio no deben construir URLs ni fijar el host del backend. Si la variable falta o está vacía, apiBaseUrl falla explícitamente en vez de usar una URL predeterminada. Vite carga archivos .env por modo y las variables VITE_* forman parte del bundle público, por lo que nunca deben contener contraseñas, tokens privados ni secretos.
+DentalConnect usa React, TypeScript y Vite. La URL del API se lee exclusivamente de VITE_API_BASE_URL desde la configuración Vite y se resuelve centralmente en src/services/api.ts; componentes y servicios de dominio no deben construir URLs ni fijar el host del backend. Si la variable falta o está vacía, apiBaseUrl falla explícitamente en vez de usar una URL predeterminada. El build de producción también requiere VITE_COGNITO_USER_POOL_ID y VITE_COGNITO_CLIENT_ID; son identificadores públicos y el workflow de despliegue los toma de las variables del repositorio. Vite carga archivos .env por modo y las variables VITE_* forman parte del bundle público, por lo que nunca deben contener contraseñas, tokens privados ni secretos.
 
 | Ambiente | Configuración | Comportamiento |
 | --- | --- | --- |

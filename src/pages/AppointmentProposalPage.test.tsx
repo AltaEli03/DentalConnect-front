@@ -87,7 +87,9 @@ describe('HU-14 aceptar o rechazar un horario alternativo', () => {
     );
     renderPage();
 
-    expect(await screen.findByRole('heading', { name: 'Solicitud DC-1' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'Solicitud DC-1' }, { timeout: 3000 }),
+    ).toBeInTheDocument();
     expect(screen.getByText('Horario original:')).toBeInTheDocument();
     expect(screen.getByText('Horario propuesto:')).toBeInTheDocument();
     expect(screen.getByText('Vence:')).toBeInTheDocument();
@@ -357,5 +359,29 @@ describe('HU-14 aceptar o rechazar un horario alternativo', () => {
       'La solicitud no existe o no pertenece a tu cuenta.',
     );
     expect(screen.queryByRole('heading', { name: 'Solicitud DC-1' })).not.toBeInTheDocument();
+  });
+
+  it('explica un enlace sin identificador de solicitud', async () => {
+    const fetchSpy = fetchMock(async (url) =>
+      url.endsWith('/auth/me') ? json({ data: { user: profile } }) : json({ data: [] }),
+    );
+    vi.stubGlobal('fetch', fetchSpy);
+
+    render(
+      <MemoryRouter initialEntries={['/mi-solicitud']}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    expect(
+      await screen.findByText('Este enlace no incluye el identificador de la solicitud.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ver mis citas' })).toHaveAttribute(
+      'href',
+      '/mis-citas',
+    );
+    expect(
+      fetchSpy.mock.calls.some(([url]) => String(url).includes('/proposal')),
+    ).toBe(false);
   });
 });

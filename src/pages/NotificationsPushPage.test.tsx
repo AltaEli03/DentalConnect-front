@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NotificationsPage } from './NotificationsPage';
@@ -94,5 +94,46 @@ describe('NotificationsPage Web Push', () => {
     );
     expect(api.savePushSubscription).toHaveBeenCalledWith(subscription);
     expect(await screen.findByRole('button', { name: 'Desactivar avisos' })).toBeInTheDocument();
+  });
+
+  it('does not claim an existing subscription for a new account', async () => {
+    const existing = {
+      toJSON: () => subscription,
+      unsubscribe: vi.fn().mockResolvedValue(true),
+    };
+    getSubscription.mockResolvedValue(existing);
+
+    render(
+      <MemoryRouter>
+        <NotificationsPage />
+      </MemoryRouter>,
+    );
+
+    await screen.findByRole('button', { name: 'Activar avisos' });
+    await waitFor(() => expect(api.pushSubscriptionStatus).toHaveBeenCalled());
+
+    expect(api.savePushSubscription).not.toHaveBeenCalled();
+    expect(api.removePushSubscription).not.toHaveBeenCalled();
+    expect(existing.unsubscribe).not.toHaveBeenCalled();
+  });
+
+  it('attaches an existing device subscription only after explicit opt-in', async () => {
+    const existing = {
+      toJSON: () => subscription,
+      unsubscribe: vi.fn().mockResolvedValue(true),
+    };
+    getSubscription.mockResolvedValue(existing);
+
+    render(
+      <MemoryRouter>
+        <NotificationsPage />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Activar avisos' }));
+
+    await waitFor(() => expect(api.savePushSubscription).toHaveBeenCalledWith(subscription));
+    expect(api.removePushSubscription).not.toHaveBeenCalled();
+    expect(existing.unsubscribe).not.toHaveBeenCalled();
   });
 });

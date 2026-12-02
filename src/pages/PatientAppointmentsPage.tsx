@@ -27,20 +27,25 @@ function listMessage(cause: unknown) {
   return cause instanceof Error ? cause.message : 'No fue posible cargar tus citas.';
 }
 
+const effectiveStart = (appointment: PatientAppointment) =>
+  appointment.status?.toUpperCase() === 'PROPOSED' && appointment.proposedStartsAt
+    ? appointment.proposedStartsAt
+    : appointment.startsAt;
+
 const isUpcoming = (appointment: PatientAppointment) => {
   const status = appointment.status?.toUpperCase();
   return (
-    new Date(appointment.startsAt).getTime() >= Date.now() &&
+    new Date(effectiveStart(appointment)).getTime() >= Date.now() &&
     status !== 'REJECTED' &&
     status !== 'CANCELLED'
   );
 };
 
 const byStartAscending = (a: PatientAppointment, b: PatientAppointment) =>
-  new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime();
+  new Date(effectiveStart(a)).getTime() - new Date(effectiveStart(b)).getTime();
 
 const byStartDescending = (a: PatientAppointment, b: PatientAppointment) =>
-  new Date(b.startsAt).getTime() - new Date(a.startsAt).getTime();
+  new Date(effectiveStart(b)).getTime() - new Date(effectiveStart(a)).getTime();
 
 export function PatientAppointmentsPage() {
   const { user, loading: authLoading } = useAuth();

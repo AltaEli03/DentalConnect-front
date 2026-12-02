@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
-import { apiBaseUrl } from '../services/api';
-import { currentIdToken } from '../services/cognito';
+import { clinicRequest as request } from '../services/clinicApi';
 import { AuthLayout } from '../components/auth/AuthLayout';
 import { Button } from '../components/ui/Button';
 import { Field, controlClass } from '../components/ui/Field';
@@ -14,22 +13,6 @@ import { StatusStamp } from '../components/ui/StatusStamp';
 type Application = { id: string; clinicId?: string | null; clinicName: string; status: string; reviewNote?: string | null; createdAt: string };
 type ReviewItem = { id: string; ownerEmail: string; clinicName: string; phone: string; address: string; municipality: string; state: string; postalCode: string; status: string; createdAt: string };
 type Envelope<T> = { data: T };
-
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const token = await currentIdToken();
-  const headers = new Headers(init.headers);
-  if (!token) throw new Error('No hay una credencial activa para el API. La sesión visual se conserva; recarga la página y vuelve a intentarlo.');
-  headers.set('Authorization', `Bearer ${token}`);
-  if (init.body) headers.set('Content-Type', 'application/json');
-  const response = await fetch(`${apiBaseUrl()}${path}`, { ...init, headers });
-  const body = await response.json().catch(() => ({})) as { data?: T; error?: { message?: string } };
-  if (!response.ok) {
-    if (response.status === 401) throw new Error(body.error?.message ?? 'El API rechazó la autorización (401). Tu sesión de DentalConnect sigue abierta; vuelve a intentarlo.');
-    if (response.status === 403) throw new Error(body.error?.message ?? 'Esta cuenta no tiene permiso para realizar esta acción (403).');
-    throw new Error(body.error?.message ?? `No fue posible completar la operación (HTTP ${response.status}).`);
-  }
-  return body as T;
-}
 
 const emptyForm = { clinicName: '', phone: '', address: '', municipality: '', state: '', postalCode: '' };
 
@@ -203,15 +186,27 @@ export function ClinicApplicationPage() {
             {application.reviewNote && (
               <p className="mt-2 text-sm text-muted">Nota: {application.reviewNote}</p>
             )}
-            {application.status !== 'APPROVED' ? (
+            {application.status === 'REJECTED' ? (
+              <p className="mt-3 text-sm text-muted">
+                El registro fue rechazado. Contacta al soporte para solicitar una corrección.
+              </p>
+            ) : application.status !== 'APPROVED' ? (
               <>
                 <p className="mt-3 text-sm text-muted">
-                  Activa el registro existente para publicar el consultorio y vincularlo con esta
-                  cuenta.
+                  {application.status === 'PROVISIONING'
+                    ? 'Estamos terminando de activar tu consultorio.'
+                    : 'Tu registro está en revisión. Te avisaremos cuando esté publicado.'}
                 </p>
-                <Button className="mt-4" disabled={busy} loading={busy} onClick={() => void publishMine()}>
-                  {busy ? 'Publicando…' : 'Publicar y activar consultorio'}
-                </Button>
+                {application.status === 'PROVISIONING' && (
+                  <Button
+                    className="mt-4"
+                    disabled={busy}
+                    loading={busy}
+                    onClick={() => void publishMine()}
+                  >
+                    {busy ? 'Publicando…' : 'Publicar y activar consultorio'}
+                  </Button>
+                )}
               </>
             ) : (
               <div className="mt-4 flex flex-wrap gap-2">
